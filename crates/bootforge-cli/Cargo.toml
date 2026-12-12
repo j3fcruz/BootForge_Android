@@ -1,0 +1,17 @@
+[package]
+name = "bootforge-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bootforge"
+path = "src/main.rs"
+
+[dependencies]
+bootforge-core.workspace = true
+bootforge-image.workspace = true
+bootforge-verify.workspace = true
+bootforge-writer.workspace = true
+bootforge-device.workspace = true

@@ -1,0 +1,17 @@
+# Build output and local state
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+
+# Native libraries are produced by scripts/build-android-native.sh, never committed
+app/src/main/jniLibs/
+
+# Signing material must never be committed
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pepk

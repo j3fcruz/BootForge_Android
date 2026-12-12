@@ -1,0 +1,22 @@
+[package]
+name = "bootforge-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "bootforge_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bootforge-core.workspace = true
+bootforge-image.workspace = true
+bootforge-verify.workspace = true
+bootforge-writer.workspace = true
+bootforge-usb-protocol.workspace = true
+jni.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+bootforge-usb-protocol = { workspace = true, features = ["mock"] }

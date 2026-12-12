@@ -1,0 +1,18 @@
+[package]
+name = "bootforge-usb-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Software BOT target used only by tests; never part of production builds.
+mock = []
+
+[dependencies]
+bootforge-core.workspace = true
+
+[dev-dependencies]
+bootforge-writer.workspace = true
+bootforge-verify.workspace = true
+bootforge-usb-protocol = { path = ".", features = ["mock"] }

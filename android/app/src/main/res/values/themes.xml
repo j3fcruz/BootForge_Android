@@ -1,0 +1,7 @@
+<resources>
+    <!-- Light by default; values-night/themes.xml is the dark variant. Bar colours and icon styles are set at
+         runtime by enableEdgeToEdge(), which follows the system setting. -->
+    <style name="Theme.BootForge" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bootforge_window_background</item>
+    </style>
+</resources>
