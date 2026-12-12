@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/bootforge-core",
+    "crates/bootforge-image",
+    "crates/bootforge-partition",
+    "crates/bootforge-verify",
+    "crates/bootforge-fat32",
+    "crates/bootforge-writer",
+    "crates/bootforge-usb-protocol",
+    "crates/bootforge-device",
+    "crates/bootforge-ffi",
+    "crates/bootforge-cli",
+]
+
+[workspace.package]
+version = "0.9.2"
+edition = "2021"
+license = "MIT" # SPDX identifier; see LICENSE and THIRD-PARTY-NOTICES.txt
+authors = ["PatronHubDevs IT Services"]
+publish = false
+
+[workspace.dependencies]
+sha2 = "0.10"
+jni = "0.21"
+serde_json = "1"
+libc = "0.2"
+bootforge-core = { path = "crates/bootforge-core" }
+bootforge-image = { path = "crates/bootforge-image" }
+bootforge-partition = { path = "crates/bootforge-partition" }
+bootforge-verify = { path = "crates/bootforge-verify" }
+bootforge-fat32 = { path = "crates/bootforge-fat32" }
+bootforge-writer = { path = "crates/bootforge-writer" }
+bootforge-usb-protocol = { path = "crates/bootforge-usb-protocol" }
+bootforge-device = { path = "crates/bootforge-device" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
