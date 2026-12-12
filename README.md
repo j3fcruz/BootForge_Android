@@ -7,9 +7,10 @@ A bootable-USB creation engine with one authoritative Rust core, a Linux/Windows
 It is an independent, Rufus-*inspired* workflow (pick image → pick drive → analyse → confirm → write →
 verify); it contains no Rufus code, text or branding.
 
-> **Status: development build 0.2.0 — source complete, NOT a release candidate, NOT production-ready.**
-> The engine is tested against software models and loop devices only. The APK has never been built here and
-> nothing has been run on a phone or a physical USB drive. No telemetry, ads, accounts, cloud or AI of any kind.
+> **Status: development release 0.9.2 (build 21).** Not production-ready. The engine is tested with 221 automated Rust tests
+> and 179 Kotlin tests against software models, and the app has been run on an Android phone. A drive written by BootForge has
+> booted on one ASUS laptop for Linux Mint 22.3 and for Tails 7.19 (UEFI). Everything else, including other drives, other
+> computers and the newest screens' behaviour with real hardware, is **NOT VERIFIED**. No telemetry, ads, accounts, cloud or AI of any kind.
 > See [COMPATIBILITY.md](COMPATIBILITY.md) and [HARDWARE-TEST-MATRIX.md](HARDWARE-TEST-MATRIX.md).
 
 ## What it can create
@@ -23,7 +24,7 @@ verify); it contains no Rufus code, text or branding.
 | Any other non-hybrid ISO, unknown images | — | **refused** |
 
 Verification proves the written bytes/files match the source. It does **not** prove that a particular
-computer boots the drive — boot has not been tested on any machine. Reports say `UNVERIFIED` when verification is off.
+computer boots the drive: boot has been confirmed only on the one laptop and the two images named above. Reports say `UNVERIFIED` when verification is off.
 
 ## What it deliberately does not do
 
@@ -34,12 +35,12 @@ ESD handling · Secure Boot claims · desktop GUI (a CLI is provided) · resume 
 
 | Area | State |
 |---|---|
-| Rust engine: safety, image reading (ISO9660/Joliet/UDF), GPT + FAT32 writers, verification, raw + extract orchestration | implemented; **139 Rust tests pass**, FAT32/GPT also cross-checked with libblkid and pyfatfs |
+| Rust engine: safety, image reading (ISO9660/Joliet/UDF), GPT + FAT32 writers, verification, raw + extract orchestration | implemented; **221 Rust tests pass**, FAT32/GPT also cross-checked with libblkid and pyfatfs |
 | USB Bulk-Only + SCSI | implemented; tested against a software BOT target only |
 | JNI bridge | tested under a real JVM with a Java-side BOT target (fd ownership, cancel, invalid input) |
-| Android app | Kotlin logic unit-tested on a JVM; Android-dependent code type-checked against hand-written stubs; **Compose UI, service, manifest never compiled; APK never built** |
+| Android app | Kotlin logic unit-tested on a JVM (179 tests). The APK is built and run on a phone by the maintainer (see below); the Compose UI is not covered by automated UI tests |
 | Windows adapter | type-checked only; never built or run on Windows |
-| Physical USB drives, boot tests (QEMU/OVMF or hardware) | **not performed** |
+| Physical USB drives, boot tests | Linux Mint 22.3 and Tails 7.19 booted in UEFI on one ASUS laptop; **no other hardware tested** |
 
 ## Quick start (Linux CLI)
 
@@ -55,37 +56,32 @@ images, and images that do not fit. Documentation: [BUILD.md](BUILD.md) · [TEST
 [SECURITY.md](SECURITY.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [MEDIA-PROFILES.md](MEDIA-PROFILES.md) ·
 [ANDROID-USB.md](ANDROID-USB.md) · [TROUBLESHOOTING.md](TROUBLESHOOTING.md) · [CHANGELOG.md](CHANGELOG.md).
 
-## Build Android APK on Windows
+## Build the Android app on Windows
 
-This procedure builds the Rust Android native libraries and then compiles the Android APKs from Windows
-PowerShell. It uses the Gradle Wrapper committed in this repository; a separate Gradle installation is not
-required.
+This is the build path the maintainer uses on Windows 10/11 (64-bit). The Rust engine is compiled for Android first, then Gradle
+packages it. A Gradle install is not needed: the project's **Gradle Wrapper** (`gradlew.bat`) downloads the Gradle version the
+project declares the first time it runs.
 
-### 1. Required software
+### 1. Install the tools
 
 | Software | Requirement |
 |---|---|
-| Windows | Windows 10/11, 64-bit |
-| Git for Windows | Git Bash, used to run the Rust native build script |
-| JDK | JDK 17 (the Android module compiles Java/Kotlin for JVM 17) |
-| Android SDK | Installed; Android SDK Platform 35 and Android build-tools available |
-| Android NDK | NDK 28.2.13676358 is the tested developer configuration; the script requires NDK r26 or newer |
-| Rust | Stable Rust toolchain with `rustup` and `cargo` |
-| WSL | Required by the Windows Gradle `verifyNativeLibs` task; an installed WSL distribution named Ubuntu is used by default |
+| Git for Windows | Provides Git Bash, which runs the native build script |
+| JDK | 17 or newer (the Android Gradle Plugin 8.7.3 needs 17+) |
+| Android SDK | Platform 35 and build-tools, installed with Android Studio or the command-line tools; set `ANDROID_HOME` or `sdk.dir` in `android\local.properties` |
+| Android NDK | 28.2.13676358 (r26 or newer works with the script) |
+| Rust | Stable toolchain via [rustup](https://rustup.rs). On Windows it asks for the Visual Studio C++ Build Tools; install them when prompted |
 
-The Android project declares Android Gradle Plugin 8.7.3 and Gradle 8.9. The Gradle Wrapper downloads the
-exact Gradle distribution declared in `android/gradle/wrapper/gradle-wrapper.properties`, including its
-configured SHA-256 verification. Do not install a separate Gradle version for this build.
+Do not install a separate Gradle unless you want to develop the build itself.
 
-### 2. Open PowerShell and enter the project root
-
-Use the actual directory where you cloned or extracted the repository:
+### 2. Get the source
 
 ```powershell
-cd "G:\My-Workspace\Android\PatronHubDevs-BootForge\PatronHubDevs-BootForge-source-0.9.2"
+git clone https://github.com/j3fcruz/BootForge_Android.git
+cd BootForge_Android
 ```
 
-Check the required tools and scripts:
+Check the tools (each command must print a version, and the two paths must print `True`):
 
 ```powershell
 java -version
@@ -94,215 +90,109 @@ cargo --version
 git --version
 Test-Path "C:\Program Files\Git\bin\bash.exe"
 Test-Path ".\scripts\build-android-native.sh"
-Test-Path ".\scripts\verify-native-libs.sh"
 ```
 
-The two `Test-Path` commands should return `True`. The project path above is an example; change it to
-your actual checkout location.
-
-### 3. Configure the Android NDK
-
-Set and verify the NDK path:
+### 3. Point the build at the NDK
 
 ```powershell
 $ndk = "$env:LOCALAPPDATA\Android\Sdk\ndk\28.2.13676358"
-Test-Path $ndk
-```
-
-Configure the environment variables for the Windows NDK toolchain:
-
-```powershell
+Test-Path $ndk                                 # must print True
 $env:ANDROID_NDK_HOME = $ndk -replace '\\','/'
 $env:NDK_HOST_TAG = "windows-x86_64"
 ```
 
-The NDK path must exist. `NDK_HOST_TAG` selects the Windows 64-bit NDK prebuilt toolchain.
+### 4. Build the Rust native libraries
 
-### 4. Build the Rust Android native libraries
-
-From the repository root, run the native build script through Git Bash:
+Run from the project root. This installs the Android Rust targets, builds `libbootforge_ffi.so` for `arm64-v8a`,
+`armeabi-v7a` and `x86_64`, and checks them. Do not continue if it fails.
 
 ```powershell
 & "C:\Program Files\Git\bin\bash.exe" scripts/build-android-native.sh
 ```
 
-With no ABI arguments, the script attempts to build all three supported Android ABIs:
+The libraries are written to `android/app/src/main/jniLibs/`. They are never committed, so rebuild them after every Rust change.
 
-- `arm64-v8a`
-- `armeabi-v7a`
-- `x86_64`
-
-The script installs the required Rust Android targets through `rustup`, builds the native library, stages it
-under `android/app/src/main/jniLibs/`, and runs the native-library verifier. Do not continue if this step
-fails. The script removes previously staged ABI directories before rebuilding, so only the ABIs built in
-this run remain available for packaging.
-
-### 5. Check WSL for Gradle native-library verification
-
-On Windows, the Gradle `verifyNativeLibs` task invokes the verifier inside WSL, not Git Bash. The default
-distribution is Ubuntu. Check WSL from PowerShell:
-
-```powershell
-wsl.exe -l -v
-```
-
-If Ubuntu is not installed, install/configure a WSL distribution and ensure the required project files are
-accessible from it. If your distribution has a different name, pass it to Gradle, for example:
-
-```powershell
--Pbootforge.wslDistro=Debian
-```
-
-Use the actual installed distribution name. The Gradle verifier converts Windows paths with `wslpath`
-and runs `scripts/verify-native-libs.sh` inside that distribution.
-
-### 6. Download Gradle and build the APKs
-
-Enter the Android project directory:
+### 5. Download Gradle and build
 
 ```powershell
 cd android
-Test-Path ".\gradlew.bat"
-```
-
-The wrapper file should exist. The first Gradle command downloads Gradle 8.9 automatically if it is not
-already cached. Check the version:
-
-```powershell
 .\gradlew.bat --version
 ```
 
-Run the native-library verification task:
+The first run downloads the Gradle distribution named in `android\gradle\wrapper\gradle-wrapper.properties` (internet required)
+and caches it. Then:
 
 ```powershell
-.\gradlew.bat :app:verifyNativeLibs
+.\gradlew.bat :app:verifyNativeLibs :app:assembleDebug
 ```
 
-Build the Debug APK:
+The debug APK is `android\app\build\outputs\apk\debug\app-debug.apk`. It needs no signing key.
+
+If `gradlew.bat` or `gradle\wrapper\` is missing (for example in a source archive that omits them), create the wrapper once with a
+locally installed Gradle 8.9 or newer: `gradle wrapper --gradle-version 8.9` inside `android\`, then use `gradlew.bat` as above.
+
+### 6. Build a signed release APK
+
+A release build is deliberately **refused** without signing details: there is no debug-key fallback. Create your own keystore once
+(keep it and its passwords safe and private; if you lose it you can never ship an update under the same signature):
 
 ```powershell
-.\gradlew.bat :app:assembleDebug
+keytool -genkeypair -v -keystore C:\Users\you\Signing\bootforge-release.jks -alias bootforge -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Build the Release APK:
+Then create `android\keystore.properties` (this file and the keystore are ignored by Git; never commit or share them):
 
-```powershell
-.\gradlew.bat :app:assembleRelease
+```properties
+storeFile=C:/Users/you/Signing/bootforge-release.jks
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=bootforge
+keyPassword=YOUR_KEY_PASSWORD
 ```
 
-You can run the verification and both build tasks together:
+Build, then confirm the APK is signed with your key:
 
 ```powershell
 .\gradlew.bat :app:verifyNativeLibs :app:assembleDebug :app:assembleRelease
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\<version>\apksigner.bat" verify --print-certs ".\app\build\outputs\apk\release\app-release.apk"
 ```
 
-**Release signing:** `assembleRelease` requires a valid, maintainer-provided
-`android/keystore.properties` and keystore. The required properties are `storeFile`, `storePassword`,
-`keyAlias`, and `keyPassword`. Do not commit the keystore or signing properties. Debug builds do not
-require this release signing configuration. The project intentionally does not silently sign release builds
-with a default or debug key.
+The release APK is `android\app\build\outputs\apk\release\app-release.apk`. If signing details are missing or wrong, Gradle stops at
+`verifyReleaseSigning` and says exactly what is missing.
 
-### 7. Locate the generated APKs
+### 7. Install and test on a phone
 
-Because the current working directory is `android/`, the output paths are:
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-app/build/outputs/apk/release/app-release.apk
-```
-
-Check that the files exist:
-
-```powershell
-Test-Path ".\app\build\outputs\apk\debug\app-debug.apk"
-Test-Path ".\app\build\outputs\apk\release\app-release.apk"
-```
-
-### 8. Install and test the Debug APK
-
-Connect an Android device with USB debugging enabled, then check that ADB detects it:
+With USB debugging enabled on the phone:
 
 ```powershell
 adb devices
-```
-
-Install the Debug APK:
-
-```powershell
 adb install -r ".\app\build\outputs\apk\debug\app-debug.apk"
 ```
 
-Launch BootForge and test it on a physical Android device. Compilation and installation alone do not prove
-that USB OTG writing or booting works.
+Test on a real phone with a real USB drive before distributing anything. A successful build is **not** proof of hardware
+compatibility, booting or readiness; report anything you did not test as `NOT VERIFIED`.
 
-### Build verification checklist
+Before distributing a build, confirm each of these:
 
-- [ ] Rust Android native build completes successfully.
-- [ ] Native-library verification passes for every ABI staged for packaging.
-- [ ] Debug APK builds successfully.
-- [ ] Release APK builds successfully with the intended signing key.
-- [ ] APK contains the intended native libraries and ABI set.
-- [ ] APK installs and launches on a physical Android device.
-- [ ] USB OTG detection works with a physical USB drive.
-- [ ] ISO inspection and compatibility classification work.
-- [ ] Writing and read-back verification work on supported media.
-- [ ] Boot tests are performed on representative hardware.
-
-**Release warning:** A successful compilation is not proof of hardware compatibility, successful booting,
-or production readiness. Mark tests that have not actually been performed as `NOT VERIFIED`.
+- [ ] Native libraries build and `verifyNativeLibs` passes
+- [ ] Debug and release APKs build, and the release APK's signing certificate is yours
+- [ ] The APK contains the native libraries for each ABI you support
+- [ ] It installs and launches on a physical Android device
+- [ ] USB OTG detection works with a physical drive
+- [ ] ISO inspection and classification work
+- [ ] Writing and read-back verification work on supported media
+- [ ] Booting is tested on representative hardware
 
 ### Troubleshooting
 
-**Gradle Wrapper cannot download Gradle**
-
-Check the internet connection and inspect the wrapper configuration:
-
-```powershell
-Get-Content ".\gradle\wrapper\gradle-wrapper.properties"
-```
-
-**Java or Gradle compatibility error**
-
-Check the active JDK:
-
-```powershell
-java -version
-```
-
-Use JDK 17 for this project configuration. Confirm that `JAVA_HOME` and `PATH` point to the intended JDK.
-
-**Android NDK not found**
-
-Check the configured NDK directory:
-
-```powershell
-Test-Path "$env:LOCALAPPDATA\Android\Sdk\ndk\28.2.13676358"
-```
-
-**Native build fails**
-
-Confirm that Git Bash is installed, `ANDROID_NDK_HOME` points to the NDK directory, and
-`NDK_HOST_TAG` is set to `windows-x86_64`. Review the native build output before retrying.
-
-**Gradle native-library verification fails on Windows**
-
-Check that WSL is installed and that the configured distribution is available:
-
-```powershell
-wsl.exe -l -v
-```
-
-The default distribution name is `Ubuntu`. If yours differs, use
-`-Pbootforge.wslDistro=<YourDistroName>` with the Gradle command.
-
-**Gradle build fails**
-
-Run with additional diagnostic output:
-
-```powershell
-.\gradlew.bat :app:assembleDebug --stacktrace
-.\gradlew.bat :app:assembleRelease --info --stacktrace
-```
+| Problem | What to check |
+|---|---|
+| Gradle cannot download | Internet or proxy settings; `Get-Content .\gradle\wrapper\gradle-wrapper.properties` |
+| Java or Gradle version error | `java -version` must be 17 or newer; use the JDK the Android Gradle Plugin supports |
+| `SDK location not found` | Set `ANDROID_HOME`, or add `sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk` to `android\local.properties` |
+| NDK not found | `Test-Path "$env:LOCALAPPDATA\Android\Sdk\ndk\28.2.13676358"`, then redo step 3 |
+| Native build fails | NDK variables set in the same PowerShell window, Git Bash installed, Visual Studio C++ Build Tools installed; read the script output before retrying |
+| Release build stops at `verifyReleaseSigning` | `android\keystore.properties` is missing, incomplete, or `storeFile` does not exist |
+| Any Gradle failure | Re-run with `--stacktrace` (or `--info --stacktrace`) and read the first error |
 
 Do not treat a failed or incomplete build as a successful release.
 
